@@ -1,0 +1,8 @@
+fastapi>=0.110
+pydantic>=2
+uvicorn
+scikit-learn
+xgboost>=2
+joblib
+pandas
+numpy
