@@ -34,7 +34,7 @@ print("Dataset Silver récupéré depuis GCP")
 print("Dimensions :", df.shape)
 print("Nombre de doublons :", df.duplicated().sum())
 
-display(df.head())
+print(df.head())
 
 # ==============================================================
 # PARTIE 2 — PUBLICATION DU DATA SILVER DE GCP DANS MOTHERDUCK (DATA/GOLD)
@@ -133,7 +133,7 @@ def publier_dimensions(conn, source):
 
 # Utiliser le même nom de base dans le notebook. Authentification par navigateur
 # ou via la variable d’environnement motherduck_token, fournie hors du code.
-load_dotenv(override=True)
+load_dotenv(override=False)
 if not os.environ.get("motherduck_token"):
     raise RuntimeError("motherduck_token introuvable : vérifie le fichier .env")
 with duckdb.connect("md:") as connexion:
