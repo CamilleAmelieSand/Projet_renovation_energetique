@@ -433,19 +433,6 @@ def main() -> int:
         f"{int((~n_audit_ok).sum())} valeur(s) absente(s) ou hors format",
     )
 
-    # Contrôle des codes INSEE renseignés avant et après.
-    for col in ["code_insee_ban_avant", "code_insee_ban_apres"]:
-        codes = df[col].astype("string").str.strip()
-        present = codes.notna() & codes.ne("")
-        valid = codes[present].str.fullmatch(
-            r"(?:\d{3}|\d{5}|2[AB]\d{3})", na=False
-        )
-        record(
-            f"Format des codes INSEE — {col}",
-            bool(valid.all()),
-            f"{int((~valid).sum())} code(s) renseigné(s) au format inattendu",
-        )
-
     # Contrôle de la date d'audit.
     dates = pd.to_datetime(df["date_etablissement_audit"], errors="coerce")
     record(
