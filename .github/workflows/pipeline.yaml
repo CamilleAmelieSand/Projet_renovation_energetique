@@ -41,16 +41,16 @@ jobs:
           mkdir -p data/quality
 
       - name: 1 - Extraction ADEME
-        run: python pipeline/extract_audit.py
+        run: python pipeline/monitoring.py extract_audit.py
 
       - name: 2 - Transformation et export Silver
-        run: python pipeline/transform.py
+        run: python pipeline/monitoring.py transform.py
 
       - name: 3 - Contrôles Data Quality du dataset Silver
         run: python pipeline/quality_checks.py
 
       - name: 4 - Chargement dans MotherDuck
-        run: python pipeline/load.py
+        run: python pipeline/monitoring.py load.py
 
       - name: Archiver le rapport Data Quality
         if: always()
@@ -60,3 +60,10 @@ jobs:
           path: data/quality/quality_report.json
           if-no-files-found: ignore
           retention-days: 30
+
+      - name: Archiver le rapport de performance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitoring-pipeline
+          path: data/monitoring/performance.jsonl
