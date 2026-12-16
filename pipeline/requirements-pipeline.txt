@@ -8,3 +8,4 @@ pyarrow
 gcsfs
 ipython
 python-dotenv
+psutil
