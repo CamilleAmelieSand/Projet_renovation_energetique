@@ -19,6 +19,13 @@ import gcsfs
 import numpy as np
 import pandas as pd
 
+import pyarrow.parquet as pq
+
+BRONZE_PATH = (
+    "bucket-projet-rncp-renov-2026/data/bronze/"
+    "df_Audit_extrait.parquet"
+)
+
 SILVER_PATH = (
     "bucket-projet-rncp-renov-2026/data/silver/"
     "df_Audit_INSEE_complet.parquet"
@@ -64,6 +71,18 @@ OPTIONAL_MISSINGNESS_COLUMNS = [
 ]
 
 
+def get_parquet_dimensions(fs, path):
+    """Récupérer le nombre de lignes et colonnes sans charger le dataset."""
+
+    with fs.open(path, "rb") as fichier:
+        parquet = pq.ParquetFile(fichier)
+        metadata = parquet.metadata
+
+    return {
+        "lignes": int(metadata.num_rows),
+        "colonnes": len(parquet.schema_arrow.names)
+    }
+
 def main() -> int:
     errors: list[str] = []
     warnings: list[str] = []
@@ -85,18 +104,60 @@ def main() -> int:
     print("=== CONTRÔLES DATA QUALITY — DATASET SILVER ===", flush=True)
     print(f"Fichier contrôlé : gs://{SILVER_PATH}", flush=True)
 
+    dimensions_avant = None
+    dimensions_apres = None
+
     try:
         fs = gcsfs.GCSFileSystem()
+
+        # Mesure du dataset brut avant transformation (Bronze).
+        bronze_exists = fs.exists(BRONZE_PATH)
+        record("Présence du fichier Bronze", bronze_exists, BRONZE_PATH)
+        if not bronze_exists:
+            raise FileNotFoundError(
+                f"Fichier Bronze introuvable : gs://{BRONZE_PATH}"
+            )
+
+        dimensions_avant = get_parquet_dimensions(fs, BRONZE_PATH)
+        record(
+            "Dimensions du dataset Bronze",
+            True,
+            f"{dimensions_avant['lignes']:,} lignes et "
+            f"{dimensions_avant['colonnes']} colonnes"
+        )
+
+        # Lecture du dataset transformé (Silver).
         exists = fs.exists(SILVER_PATH)
         record("Présence du fichier Silver", exists, SILVER_PATH)
         if not exists:
-            raise FileNotFoundError(f"Fichier Silver introuvable : gs://{SILVER_PATH}")
+            raise FileNotFoundError(
+                f"Fichier Silver introuvable : gs://{SILVER_PATH}"
+            )
 
         with fs.open(SILVER_PATH, "rb") as source:
             df = pd.read_parquet(source, engine="pyarrow")
+
+        dimensions_apres = {
+            "lignes": int(len(df)),
+            "colonnes": int(len(df.columns))
+        }
+        record(
+            "Dimensions du dataset Silver",
+            True,
+            f"{dimensions_apres['lignes']:,} lignes et "
+            f"{dimensions_apres['colonnes']} colonnes"
+        )
+
     except Exception as exc:
-        record("Lecture du fichier Silver", False, f"{type(exc).__name__}: {exc}")
-        return write_report_and_exit(checks, errors, warnings, None)
+        record(
+            "Lecture ou mesure des datasets Bronze/Silver",
+            False,
+            f"{type(exc).__name__}: {exc}"
+        )
+        return write_report_and_exit(
+            checks, errors, warnings, None,
+            dimensions_avant, dimensions_apres
+        )
 
     record("Dataset non vide", not df.empty, f"{len(df):,} lignes et {len(df.columns)} colonnes")
     record("Noms de colonnes uniques", df.columns.is_unique,
@@ -111,7 +172,10 @@ def main() -> int:
         record("Contrôles métier", False, "Le dataset est vide")
     if missing_columns:
         # Évite de produire une cascade d'erreurs sur des colonnes absentes.
-        return write_report_and_exit(checks, errors, warnings, df)
+        return write_report_and_exit(
+            checks, errors, warnings, df,
+            dimensions_avant, dimensions_apres
+        )
 
     # Identifiants : une ligne représente une étape d'audit. n_audit peut donc
     # se répéter lorsqu'un audit comporte plusieurs étapes ; seul id_etape est unique.
@@ -207,7 +271,14 @@ def main() -> int:
 
     report = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "source": f"gs://{SILVER_PATH}",
+        "source": {
+            "before": f"gs://{BRONZE_PATH}",
+            "after": f"gs://{SILVER_PATH}"
+        },
+        "volume_comparison": build_volume_comparison(
+            dimensions_avant, dimensions_apres
+        ),
+        # Champs historiques conservés pour compatibilité.
         "rows": int(len(df)),
         "columns": int(len(df.columns)),
         "status": "failed" if errors else "passed",
@@ -225,10 +296,19 @@ def main() -> int:
     return 1 if errors else 0
 
 
-def write_report_and_exit(checks, errors, warnings, df) -> int:
+def write_report_and_exit(
+    checks, errors, warnings, df,
+    dimensions_avant=None, dimensions_apres=None
+) -> int:
     report = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "source": f"gs://{SILVER_PATH}",
+        "source": {
+            "before": f"gs://{BRONZE_PATH}",
+            "after": f"gs://{SILVER_PATH}"
+        },
+        "volume_comparison": build_volume_comparison(
+            dimensions_avant, dimensions_apres
+        ),
         "rows": None if df is None else int(len(df)),
         "columns": None if df is None else int(len(df.columns)),
         "status": "failed",
@@ -238,7 +318,10 @@ def write_report_and_exit(checks, errors, warnings, df) -> int:
         "warnings": warnings,
     }
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    REPORT_PATH.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2),
+        encoding="utf-8"
+    )
     print(f"Rapport Data Quality écrit : {REPORT_PATH}", flush=True)
     return 1
 
