@@ -1,0 +1,44 @@
+services:
+  # Service qui charge model.joblib et reçoit les requêtes HTTP.
+  api:
+    build:
+      context: ./api
+    # Exposer le service uniquement sur le poste de démonstration.
+    ports: ["127.0.0.1:8000:8000"]
+    # Monter le modèle local en lecture seule.
+    volumes:
+      - type: bind
+        source: ../ML/model.joblib
+        target: /app/model.joblib
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      renovation:
+        aliases: [api]
+    # Tester la route que Streamlit appelle après le chargement du modèle.
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/options', timeout=4).close()"]
+      interval: 5s
+      timeout: 6s
+      retries: 12
+      start_period: 30s
+  # Interface utilisateur accessible dans le navigateur.
+  streamlit:
+    build:
+      context: ./app
+    # Exposer le service uniquement sur le poste de démonstration.
+    ports: ["127.0.0.1:8501:8501"]
+    networks: [renovation]
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      # Entre conteneurs, api désigne le serveur FastAPI.
+      API_URL: http://api:8000
+      motherduck_token: ${motherduck_token:-}
+
+# Compose crée et gère ce réseau pour les deux services.
+networks:
+  renovation:
+    driver: bridge

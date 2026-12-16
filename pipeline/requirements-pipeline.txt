@@ -1,0 +1,11 @@
+pandas
+numpy
+duckdb
+requests
+urllib3
+tqdm
+pyarrow
+gcsfs
+ipython
+python-dotenv
+psutil
