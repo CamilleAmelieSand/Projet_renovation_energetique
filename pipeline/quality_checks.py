@@ -55,13 +55,8 @@ REPORT_PATH = Path("data/quality/quality_report.json")
 IDENTIFIER_COLUMNS = [
     "n_audit",
     "id_etape",
-    "code_insee_ban_avant",
-    "code_insee_ban_apres",
-    "nom_commune_ban_apres",
-    "n_region_ban_avant",
-    "n_departement_ban_avant",
-    "n_region_ban_apres",
-    "n_departement_ban_apres",
+    "code_insee_ban",
+    "nom_commune",
     "technique_prevue",
     "appareil_prevu_simple",
     "technique_murs_toitures",
@@ -73,50 +68,42 @@ DATE_COLUMNS = [
 
 CATEGORICAL_COLUMNS = [
     "travaux_realises",
-    "categorie_scenario",
+    "origine_scenario",
     "categorie_geste",
     "methode_application_dpe_avant",
     "classe_bilan_dpe_avant",
     "zone_climatique_avant",
     "type_installation_chauffage_n1_avant",
     "type_energie_principale_chauffage_avant",
-    "typologie_logement_avant",
     "position_logement_dans_immeuble_avant",
     "methode_application_dpe_apres",
     "classe_bilan_dpe_apres",
-    "zone_climatique_apres",
+    "zone_climatique",
     "type_installation_chauffage_n1_apres",
     "type_energie_principale_chauffage_apres",
-    "typologie_logement_apres",
+    "type_logement",
     "position_logement_dans_immeuble_apres",
 ]
 
 INTEGER_COLUMNS = [
-    "nb_appartement_avant",
-    "n_etage_appart_avant",
-    "nb_niveau_logement_avant",
-    "nb_niveau_immeuble_avant",
-    "nb_appartement_apres",
-    "n_etage_appart_apres",
-    "nb_niveau_logement_apres",
-    "nb_niveau_immeuble_apres",
+    "nb_niveau_logement",
+    "nb_appartement",
+    "nb_niveau_immeuble",
     "protection_solaire_exterieure_avant",
     "logement_traversant_avant",
-    "presence_brasseur_avant",
     "isolation_toiture_avant",
     "protection_solaire_exterieure_apres",
     "logement_traversant_apres",
-    "presence_brasseur_apres",
     "isolation_toiture_apres",
+    "scenario_multi_id_etape"
 ]
 
 FLOAT_COLUMNS = [
     "surface_habitable_logement_avant",
     "surface_habitable_immeuble_avant",
-    "hauteur_sous_plafond_avant",
     "surface_habitable_logement_apres",
     "surface_habitable_immeuble_apres",
-    "hauteur_sous_plafond_apres",
+    "hauteur_sous_plafond",
     "deperdition_mur_avant",
     "deperdition_plancher_haut_avant",
     "deperdition_plancher_bas_avant",
@@ -532,12 +519,11 @@ def main() -> int:
     binary_columns = [
         "protection_solaire_exterieure_avant",
         "logement_traversant_avant",
-        "presence_brasseur_avant",
         "isolation_toiture_avant",
         "protection_solaire_exterieure_apres",
         "logement_traversant_apres",
-        "presence_brasseur_apres",
         "isolation_toiture_apres",
+        "scenario_multi_id_etape"
     ]
     for col in binary_columns:
         values = pd.to_numeric(df[col], errors="coerce")
