@@ -95,7 +95,7 @@ def axe_1(con):
 
     df = con.sql("""
     SELECT classe_bilan_dpe_avant, COUNT(classe_bilan_dpe_avant) AS nb_logements
-    FROM Dim_renovation
+    FROM Fact_renovation
     WHERE classe_bilan_dpe_avant IS NOT NULL
     GROUP BY classe_bilan_dpe_avant
     ORDER BY classe_bilan_dpe_avant
@@ -191,7 +191,7 @@ def axe_1(con):
     df_map = con.sql("""
     SELECT LEFT(c.code_insee_ban, 2) AS departement,
            COUNT(r.id_commune) AS nombre_audits
-    FROM Dim_renovation r
+    FROM Fact_renovation r
     JOIN Dim_commune c ON r.id_commune = c.id_commune
     WHERE c.code_insee_ban IS NOT NULL
     GROUP BY departement
@@ -237,7 +237,7 @@ def axe_2(con):
     SELECT COUNT(classe_bilan_dpe_avant) AS total,
            COUNT(CASE WHEN classe_bilan_dpe_avant IN ('F', 'G') THEN 1 END) AS passoires,
            ROUND(100.0 * COUNT(CASE WHEN classe_bilan_dpe_avant IN ('F', 'G') THEN 1 END) / COUNT(classe_bilan_dpe_avant), 1) AS pourcentage
-    FROM Dim_renovation
+    FROM Fact_renovation
     """).df()
     st.write(df)
 
@@ -252,7 +252,7 @@ def axe_2(con):
            COUNT(r.classe_bilan_dpe_avant) AS total,
            COUNT(CASE WHEN r.classe_bilan_dpe_avant IN ('F', 'G') THEN 1 END) AS passoires,
            ROUND(100.0 * COUNT(CASE WHEN r.classe_bilan_dpe_avant IN ('F', 'G') THEN 1 END) / COUNT(r.classe_bilan_dpe_avant), 1) AS pourcentage
-    FROM Dim_renovation r
+    FROM Fact_renovation r
     JOIN Dim_logement l ON r.id_logement = l.id_logement
     WHERE l.type_logement IS NOT NULL
     GROUP BY l.type_logement
@@ -300,7 +300,7 @@ def axe_2(con):
            COUNT(r.classe_bilan_dpe_avant) AS total,
            COUNT(CASE WHEN r.classe_bilan_dpe_avant IN ('F', 'G') THEN 1 END) AS passoires,
            ROUND(100.0 * COUNT(CASE WHEN r.classe_bilan_dpe_avant IN ('F', 'G') THEN 1 END) / COUNT(r.classe_bilan_dpe_avant), 1) AS taux
-    FROM Dim_renovation r
+    FROM Fact_renovation r
     JOIN Dim_commune c ON r.id_commune = c.id_commune
     WHERE c.zone_climatique IS NOT NULL
     GROUP BY c.zone_climatique
@@ -352,7 +352,7 @@ def axe_2(con):
            COUNT(r.classe_bilan_dpe_avant) AS total,
            COUNT(CASE WHEN r.classe_bilan_dpe_avant IN ('F', 'G') THEN 1 END) AS passoires,
            ROUND(100.0 * COUNT(CASE WHEN r.classe_bilan_dpe_avant IN ('F', 'G') THEN 1 END) / COUNT(r.classe_bilan_dpe_avant), 1) AS taux
-    FROM Dim_renovation r
+    FROM Fact_renovation r
     JOIN Dim_commune c ON r.id_commune = c.id_commune
     WHERE c.code_insee_ban IS NOT NULL
     GROUP BY departement
@@ -407,7 +407,7 @@ def axe_3(con):
            COUNT(r.classe_bilan_dpe_apres) AS passoires,
            COUNT(CASE WHEN r.classe_bilan_dpe_apres NOT IN ('F', 'G') THEN 1 END) AS sorties,
            ROUND(100.0 * COUNT(CASE WHEN r.classe_bilan_dpe_apres NOT IN ('F', 'G') THEN 1 END) / COUNT(r.classe_bilan_dpe_apres), 1) AS taux_sortie
-    FROM Dim_renovation r
+    FROM Fact_renovation r
     JOIN Dim_travaux t ON r.id_travaux = t.id_travaux
     WHERE r.classe_bilan_dpe_avant IN ('F', 'G')
       AND r.classe_bilan_dpe_apres IS NOT NULL
@@ -461,7 +461,7 @@ def axe_3(con):
            classe_bilan_dpe_apres,
            COUNT(classe_bilan_dpe_apres) AS nb_logements,
            ROUND(100.0 * COUNT(classe_bilan_dpe_apres) / SUM(COUNT(classe_bilan_dpe_apres)) OVER (PARTITION BY classe_bilan_dpe_avant), 1) AS pourcentage
-    FROM Dim_renovation
+    FROM Fact_renovation
     WHERE classe_bilan_dpe_avant IN ('F', 'G')
       AND classe_bilan_dpe_apres IS NOT NULL
     GROUP BY classe_bilan_dpe_avant, classe_bilan_dpe_apres
@@ -513,7 +513,7 @@ def axe_3(con):
     SELECT classe_bilan_dpe_avant,
            COUNT(classe_bilan_dpe_apres) AS nb_logements,
            ROUND(AVG(ASCII(classe_bilan_dpe_avant) - ASCII(classe_bilan_dpe_apres)), 2) AS gain_moyen
-    FROM Dim_renovation
+    FROM Fact_renovation
     WHERE classe_bilan_dpe_avant IN ('F', 'G')
       AND classe_bilan_dpe_apres IS NOT NULL
     GROUP BY classe_bilan_dpe_avant
@@ -564,7 +564,7 @@ def axe_3(con):
     df = con.sql("""
     SELECT ASCII(classe_bilan_dpe_avant) - ASCII(classe_bilan_dpe_apres) AS gain_classes,
            COUNT(classe_bilan_dpe_apres) AS nb_logements
-    FROM Dim_renovation
+    FROM Fact_renovation
     WHERE classe_bilan_dpe_avant IS NOT NULL
       AND classe_bilan_dpe_apres IS NOT NULL
     GROUP BY gain_classes
@@ -617,7 +617,7 @@ def axe_4(con):
     SELECT t.travaux_realises,
            COUNT(r.economie_eur_an) AS nb_logements,
            ROUND(MEDIAN(r.economie_eur_an), 0) AS economie_mediane
-    FROM Dim_renovation r
+    FROM Fact_renovation r
     JOIN Dim_travaux t ON r.id_travaux = t.id_travaux
     WHERE r.classe_bilan_dpe_avant IS NOT NULL
       AND r.economie_eur_an IS NOT NULL
@@ -671,7 +671,7 @@ def axe_4(con):
     SELECT t.travaux_realises,
            COUNT(r.economie_kwh_an) AS nb_logements,
            ROUND(MEDIAN(100.0 * r.economie_kwh_an / r.conso_5_usages_avant), 1) AS baisse_mediane_pct
-    FROM Dim_renovation r
+    FROM Fact_renovation r
     JOIN Dim_travaux t ON r.id_travaux = t.id_travaux
     WHERE r.classe_bilan_dpe_avant IS NOT NULL
       AND r.economie_kwh_an IS NOT NULL
@@ -726,7 +726,7 @@ def axe_4(con):
            t.travaux_realises,
            ROUND(MEDIAN(100.0 * r.economie_kwh_an / r.conso_5_usages_avant), 1) AS baisse_mediane_pct,
            COUNT(r.economie_kwh_an) AS nombre_audits
-    FROM Dim_renovation r
+    FROM Fact_renovation r
     JOIN Dim_travaux t ON r.id_travaux = t.id_travaux
     JOIN Dim_commune c ON r.id_commune = c.id_commune
     WHERE r.classe_bilan_dpe_avant IN ('F', 'G')
@@ -801,7 +801,7 @@ def axe_4(con):
     SELECT FLOOR(r.economie_eur_an / 100) * 100 AS tranche_eur,
            t.travaux_realises,
            COUNT(r.economie_eur_an) AS nb_logements
-    FROM Dim_renovation r
+    FROM Fact_renovation r
     JOIN Dim_travaux t ON r.id_travaux = t.id_travaux
     WHERE r.classe_bilan_dpe_avant IS NOT NULL
       AND r.economie_eur_an IS NOT NULL
@@ -860,7 +860,7 @@ def axe_4(con):
     SELECT FLOOR(100.0 * r.economie_kwh_an / r.conso_5_usages_avant / 5) * 5 AS tranche_pct,
            t.travaux_realises,
            COUNT(r.economie_kwh_an) AS nb_logements
-    FROM Dim_renovation r
+    FROM Fact_renovation r
     JOIN Dim_travaux t ON r.id_travaux = t.id_travaux
     WHERE r.classe_bilan_dpe_avant IS NOT NULL
       AND r.economie_kwh_an IS NOT NULL
@@ -919,7 +919,7 @@ def axe_4(con):
     df = con.sql("""
     SELECT t.travaux_realises,
            COUNT(r.id_travaux) AS nb_audits
-    FROM Dim_renovation r
+    FROM Fact_renovation r
     JOIN Dim_travaux t ON r.id_travaux = t.id_travaux
     WHERE r.classe_bilan_dpe_avant IS NOT NULL
     GROUP BY t.travaux_realises
@@ -993,7 +993,7 @@ def axe_5(con):
                 0
             ) AS cout_tonne_co2
 
-        FROM Dim_renovation r
+        FROM Fact_renovation r
 
         LEFT JOIN Dim_travaux t
             ON r.id_travaux = t.id_travaux
@@ -1010,7 +1010,7 @@ def axe_5(con):
     SELECT t.travaux_realises,
            ROUND(MEDIAN(r.cout_travaux_eur / r.economie_kwh_an), 2) AS cout_median_kwh,
            COUNT(r.cout_travaux_eur) AS nombre_audits
-    FROM Dim_renovation r
+    FROM Fact_renovation r
     JOIN Dim_travaux t ON r.id_travaux = t.id_travaux
     WHERE r.classe_bilan_dpe_avant IN ('F', 'G')
       AND r.cout_travaux_eur IS NOT NULL
@@ -1087,7 +1087,7 @@ def axe_5(con):
                              THEN r.cout_travaux_eur / r.economie_kwh_an END), 2) AS cout_median_kwh,
            ROUND(MEDIAN(r.cout_travaux_eur / NULLIF(r.economie_eur_an, 0)), 1) AS temps_retour_median,
            COUNT(r.cout_travaux_eur) AS nombre_audits
-    FROM Dim_renovation r
+    FROM Fact_renovation r
     JOIN Dim_travaux t ON r.id_travaux = t.id_travaux
     WHERE r.classe_bilan_dpe_avant IN ('F', 'G')
       AND r.cout_travaux_eur IS NOT NULL
@@ -1142,7 +1142,7 @@ def axe_5(con):
     SELECT t.travaux_realises,
            ROUND(MEDIAN(r.cout_travaux_eur / (r.reduction_kgco2e_an / 1000.0)), 0) AS cout_median_tco2,
            COUNT(r.cout_travaux_eur) AS nombre_audits
-    FROM Dim_renovation r
+    FROM Fact_renovation r
     JOIN Dim_travaux t ON r.id_travaux = t.id_travaux
     WHERE r.classe_bilan_dpe_avant IN ('F', 'G')
       AND r.cout_travaux_eur IS NOT NULL
@@ -1220,7 +1220,7 @@ def axe_5(con):
     SELECT t.travaux_realises,
            AVG(r.reduction_kgco2e_an) AS reduction_moyenne,
            COUNT(r.reduction_kgco2e_an) AS nombre_audits
-    FROM Dim_renovation r
+    FROM Fact_renovation r
     JOIN Dim_travaux t ON r.id_travaux = t.id_travaux
     WHERE r.classe_bilan_dpe_avant IN ('F', 'G')
       AND r.reduction_kgco2e_an IS NOT NULL
@@ -1273,7 +1273,7 @@ def axe_5(con):
            c.zone_climatique,
            AVG(r.reduction_kgco2e_an) AS reduction_moyenne,
            COUNT(r.reduction_kgco2e_an) AS nombre_audits
-    FROM Dim_renovation r
+    FROM Fact_renovation r
     JOIN Dim_travaux t ON r.id_travaux = t.id_travaux
     JOIN Dim_commune c ON r.id_commune = c.id_commune
     WHERE r.classe_bilan_dpe_avant IN ('F', 'G')
@@ -1346,7 +1346,7 @@ def axe_6(con):
                 TRY_CAST(r.economie_kwh_an AS DOUBLE) AS economie_kwh_an,
                 TRY_CAST(c.niveau_vie_median AS DOUBLE) AS niveau_vie_median
 
-            FROM Dim_renovation r
+            FROM Fact_renovation r
 
             LEFT JOIN Dim_commune c
                 ON r.id_commune = c.id_commune
@@ -1636,7 +1636,7 @@ def axe_7(con):
     SELECT t.travaux_realises,
            ROUND(AVG(100.0 * TRY_CAST(r.economie_eur_an AS DOUBLE) / TRY_CAST(r.cout_5_usages_avant AS DOUBLE)), 2) AS baisse_facture_moyenne,
            COUNT(r.economie_eur_an) AS nombre_logements
-    FROM Dim_renovation r
+    FROM Fact_renovation r
     JOIN Dim_travaux t ON r.id_travaux = t.id_travaux
     WHERE TRY_CAST(r.cout_5_usages_avant AS DOUBLE) > 0
       AND r.economie_eur_an IS NOT NULL
