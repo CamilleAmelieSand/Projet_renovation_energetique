@@ -6,16 +6,16 @@ on:
 jobs:
   pipeline:
     runs-on: ubuntu-latest
-    
+
     env:
       motherduck_token: ${{ secrets.MOTHERDUCK_TOKEN }}
 
     steps:
       - name: Récupérer le dépôt
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurer Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -53,16 +53,16 @@ jobs:
 
       - name: Archiver le rapport Data Quality
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
-          name: rapport-data-quality
+          name: data-quality
           path: data/quality/quality_report.json
           if-no-files-found: ignore
           retention-days: 30
 
       - name: Archiver le rapport de performance
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: monitoring-pipeline
           path: data/monitoring/performance.jsonl
