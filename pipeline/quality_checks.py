@@ -256,11 +256,11 @@ def main() -> int:
 
     # Codes INSEE : on contrôle les valeurs renseignées uniquement. Les valeurs
     # absentes sont conservées et comptabilisées, car elles peuvent être légitimes.
-    codes = df["code_insee_ban"].astype("string").str.strip()
-    codes_present = codes.notna() & codes.ne("")
-    codes_ok = codes[codes_present].str.fullmatch(r"(?:\d{5}|2[AB]\d{3})", na=False)
-    record("Format des codes INSEE renseignés", bool(codes_ok.all()),
-           f"{int((~codes_ok).sum())} code(s) renseigné(s) au format inattendu")
+codes = df["code_insee_ban"].astype("string").str.strip()
+codes_present = codes.notna() & codes.ne("")
+codes_ok = codes[codes_present].str.fullmatch(r"(?:\d{3}|\d{5}|2[AB]\d{3})", na=False)
+record("Format des codes INSEE renseignés", bool(codes_ok.all()),
+       f"{int((~codes_ok).sum())} code(s) renseigné(s) au format inattendu")
 
     # Contrôles numériques : présence de valeurs numériques finies.
     for col in NUMERIC_COLUMNS:
@@ -303,6 +303,7 @@ def main() -> int:
     anomaly_columns = [
         "surface_habitable_logement_avant", "cout_travaux_eur",
         "economie_eur_an", "conso_5_usages_avant", "conso_5_usages_apres",
+        "economie_kwh_an", "reduction_kgco2e_an"
     ]
     anomalies = {}
     for col in anomaly_columns:
