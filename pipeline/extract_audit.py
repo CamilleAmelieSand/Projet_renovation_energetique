@@ -40,6 +40,35 @@ MULTI = 'scénario multi étapes "principal"'
 # Libellé exact du scénario principal en une étape.
 MONO = 'scénario en une étape "principal"'
 
+# Cache persistant : les fichiers mensuels sont conservés entre les exécutions GitHub Actions.
+CACHE_GCS = "gs://bucket-projet-rncp-renov-2026/data/cache/extraction_ademe"
+
+
+def synchroniser_cache(cache, sens):
+    """Synchroniser le cache local avec son équivalent persistant dans GCS."""
+    gcloud = shutil.which("gcloud")
+    if gcloud is None:
+        raise RuntimeError("Google Cloud CLI introuvable : impossible de synchroniser le cache GCS.")
+
+    cache.mkdir(parents=True, exist_ok=True)
+
+    if sens == "telecharger":
+        source, destination = CACHE_GCS, str(cache)
+        description = "Téléchargement du cache GCS"
+    elif sens == "envoyer":
+        source, destination = str(cache), CACHE_GCS
+        description = "Sauvegarde du cache dans GCS"
+    else:
+        raise ValueError("Le sens doit être 'telecharger' ou 'envoyer'.")
+
+    print(f"{description} : {source} → {destination}", flush=True)
+    subprocess.run(
+        [gcloud, "storage", "rsync", source, destination, "--recursive"],
+        check=True
+    )
+    print(f"{description} terminé.", flush=True)
+
+
 
 def normaliser(s):
     """Ignorer la casse, les accents et les variantes d’apostrophe."""
@@ -464,25 +493,33 @@ def main():
     import duckdb
     # Créer le répertoire de destination si nécessaire.
     args.sortie.parent.mkdir(parents=True, exist_ok=True)
+    # Récupérer d'abord les fichiers déjà mis en cache lors des précédentes exécutions.
+    synchroniser_cache(args.cache, "telecharger")
+
     # Travailler sur le même disque pour pouvoir remplacer le CSV après succès.
     with tempfile.TemporaryDirectory(dir=args.sortie.parent) as tmp:
         # Manipuler le dossier temporaire comme un chemin.
         travail = Path(tmp)
 
+        try:
+            # Réutiliser les connexions HTTP entre les pages.
+            with requests.Session() as session:
+                # Retenter les erreurs transitoires avec attente progressive.
+                session.mount("https://", HTTPAdapter(max_retries=Retry(total=5, backoff_factor=1,
+                    status_forcelist=[429, 500, 502, 503, 504])))
+                # Choisir la source locale ou récupérer le fichier national en bloc.
+                if args.fichier_national:
+                    etats = args.fichier_national
+                elif args.url_national:
+                    etats = fichier_national(session, args.cache, args.url_national)
+                else:
+                    print("API /lines : trois mois en parallèle, cache mensuel.", flush=True)
+                    etats = collecte_mensuelle(args.cache)
+        finally:
+            # Sauvegarder aussi les mois terminés si l'extraction échoue en cours de route.
+            # Les fichiers .part incomplets ne sont pas considérés comme des mois en cache.
+            synchroniser_cache(args.cache, "envoyer")
 
-        # Réutiliser les connexions HTTP entre les pages.
-        with requests.Session() as session:
-            # Retenter les erreurs transitoires avec attente progressive.
-            session.mount("https://", HTTPAdapter(max_retries=Retry(total=5, backoff_factor=1,
-                status_forcelist=[429, 500, 502, 503, 504])))
-            # Choisir la source locale ou récupérer le fichier national en bloc.
-            if args.fichier_national:
-                etats = args.fichier_national
-            elif args.url_national:
-                etats = fichier_national(session, args.cache, args.url_national)
-            else:
-                print("API /lines : trois mois en parallèle, cache mensuel.", flush=True)
-                etats = collecte_mensuelle(args.cache)
         # Créer la base temporaire de travail sur disque.
         with duckdb.connect(str(travail / "extraction.duckdb")) as db:
             # Effectuer les jointures et écrire le résultat temporaire.
