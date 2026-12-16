@@ -471,7 +471,7 @@ def _traiter_sql(db, source, etats, destination, barre):
     # Attendre les trois parcours avant de remplacer le CSV final.
     if len(bilan) != 3:
         raise ValueError(f"Parcours manquant avant export : {bilan}")
-    print("Parcours | étapes | gains financiers disponibles", *bilan, sep="\n")
+    #print("Parcours | étapes | gains financiers disponibles", *bilan, sep="\n")
     barre.update(1)
     barre.set_description("SQL · écrire et vérifier le Parquet")
     # DuckDB écrit directement en Parquet. Les gains calculés gardent leur type numérique.
