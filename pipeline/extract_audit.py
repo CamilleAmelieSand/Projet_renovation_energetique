@@ -62,10 +62,33 @@ def synchroniser_cache(cache, sens):
         raise ValueError("Le sens doit être 'telecharger' ou 'envoyer'.")
 
     print(f"{description} : {source} → {destination}", flush=True)
-    subprocess.run(
-        [gcloud, "storage", "rsync", source, destination, "--recursive"],
-        check=True
-    )
+
+    commande = [gcloud, "storage", "rsync", source, destination, "--recursive"]
+    resultat = subprocess.run(commande, capture_output=True, text=True)
+
+    if resultat.returncode != 0:
+        message = (resultat.stderr or resultat.stdout or "").strip()
+
+        # Au tout premier lancement, le préfixe GCS n'existe pas encore.
+        # C'est normal : le cache local démarre vide et sera envoyé à la fin.
+        cache_absent = (
+            sens == "telecharger"
+            and "did not find existing container" in message.lower()
+        )
+        if cache_absent:
+            print(
+                "Aucun cache distant pour le moment. "
+                "L'extraction va créer le cache, qui sera envoyé dans GCP à la fin.",
+                flush=True
+            )
+            return
+
+        raise subprocess.CalledProcessError(
+            resultat.returncode, commande, output=resultat.stdout, stderr=resultat.stderr
+        )
+
+    if resultat.stdout:
+        print(resultat.stdout, end="", flush=True)
     print(f"{description} terminé.", flush=True)
 
 
