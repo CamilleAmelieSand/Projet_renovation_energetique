@@ -77,10 +77,54 @@ def get_parquet_dimensions(fs, path):
     with fs.open(path, "rb") as fichier:
         parquet = pq.ParquetFile(fichier)
         metadata = parquet.metadata
+        nombre_colonnes = len(parquet.schema_arrow.names)
 
     return {
         "lignes": int(metadata.num_rows),
-        "colonnes": len(parquet.schema_arrow.names)
+        "colonnes": nombre_colonnes
+    }
+
+
+def get_file_size(fs, path):
+    """Récupérer la taille physique de l'objet GCS en octets."""
+    info = fs.info(path)
+    size = info.get("size")
+    if size is None:
+        raise ValueError(f"Taille indisponible pour gs://{path}")
+    size = int(size)
+    return {
+        "octets": size,
+        "mo": round(size / 1024**2, 3),
+        "go": round(size / 1024**3, 6)
+    }
+
+
+def build_volume_comparison(dimensions_avant, dimensions_apres,
+                            taille_avant=None, taille_apres=None):
+    """Construire la comparaison Bronze/Silver pour le rapport JSON."""
+    def difference(before, after, key):
+        if before is None or after is None:
+            return None
+        return after[key] - before[key]
+
+    return {
+        "before_bronze": {
+            **(dimensions_avant or {}),
+            "taille_fichier": taille_avant
+        },
+        "after_silver": {
+            **(dimensions_apres or {}),
+            "taille_fichier": taille_apres
+        },
+        "difference": {
+            "lignes": difference(dimensions_avant, dimensions_apres, "lignes"),
+            "colonnes": difference(dimensions_avant, dimensions_apres, "colonnes"),
+            "taille_octets": (
+                taille_apres["octets"] - taille_avant["octets"]
+                if taille_avant is not None and taille_apres is not None
+                else None
+            )
+        }
     }
 
 def main() -> int:
@@ -106,6 +150,8 @@ def main() -> int:
 
     dimensions_avant = None
     dimensions_apres = None
+    taille_avant = None
+    taille_apres = None
 
     try:
         fs = gcsfs.GCSFileSystem()
@@ -119,6 +165,9 @@ def main() -> int:
             )
 
         dimensions_avant = get_parquet_dimensions(fs, BRONZE_PATH)
+        taille_avant = get_file_size(fs, BRONZE_PATH)
+        record("Taille du fichier Bronze", True,
+               f"{taille_avant['mo']} Mo ({taille_avant['go']} Go)")
         record(
             "Dimensions du dataset Bronze",
             True,
@@ -133,6 +182,10 @@ def main() -> int:
             raise FileNotFoundError(
                 f"Fichier Silver introuvable : gs://{SILVER_PATH}"
             )
+
+        taille_apres = get_file_size(fs, SILVER_PATH)
+        record("Taille du fichier Silver", True,
+               f"{taille_apres['mo']} Mo ({taille_apres['go']} Go)")
 
         with fs.open(SILVER_PATH, "rb") as source:
             df = pd.read_parquet(source, engine="pyarrow")
@@ -156,7 +209,7 @@ def main() -> int:
         )
         return write_report_and_exit(
             checks, errors, warnings, None,
-            dimensions_avant, dimensions_apres
+            dimensions_avant, dimensions_apres, taille_avant, taille_apres
         )
 
     record("Dataset non vide", not df.empty, f"{len(df):,} lignes et {len(df.columns)} colonnes")
@@ -174,7 +227,7 @@ def main() -> int:
         # Évite de produire une cascade d'erreurs sur des colonnes absentes.
         return write_report_and_exit(
             checks, errors, warnings, df,
-            dimensions_avant, dimensions_apres
+            dimensions_avant, dimensions_apres, taille_avant, taille_apres
         )
 
     # Identifiants : une ligne représente une étape d'audit. n_audit peut donc
@@ -276,7 +329,7 @@ def main() -> int:
             "after": f"gs://{SILVER_PATH}"
         },
         "volume_comparison": build_volume_comparison(
-            dimensions_avant, dimensions_apres
+            dimensions_avant, dimensions_apres, taille_avant, taille_apres
         ),
         # Champs historiques conservés pour compatibilité.
         "rows": int(len(df)),
@@ -298,7 +351,8 @@ def main() -> int:
 
 def write_report_and_exit(
     checks, errors, warnings, df,
-    dimensions_avant=None, dimensions_apres=None
+    dimensions_avant=None, dimensions_apres=None,
+    taille_avant=None, taille_apres=None
 ) -> int:
     report = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -307,7 +361,7 @@ def write_report_and_exit(
             "after": f"gs://{SILVER_PATH}"
         },
         "volume_comparison": build_volume_comparison(
-            dimensions_avant, dimensions_apres
+            dimensions_avant, dimensions_apres, taille_avant, taille_apres
         ),
         "rows": None if df is None else int(len(df)),
         "columns": None if df is None else int(len(df.columns)),
