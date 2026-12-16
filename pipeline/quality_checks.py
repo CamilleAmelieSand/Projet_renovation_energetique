@@ -56,7 +56,7 @@ IDENTIFIER_COLUMNS = [
     "n_audit",
     "id_etape",
     "code_insee_ban",
-    "nom_commune",
+    "nom_commune_ban",
     "technique_prevue",
     "appareil_prevu_simple",
     "technique_murs_toitures",
@@ -72,17 +72,14 @@ CATEGORICAL_COLUMNS = [
     "categorie_geste",
     "methode_application_dpe_avant",
     "classe_bilan_dpe_avant",
-    "zone_climatique_avant",
     "type_installation_chauffage_n1_avant",
     "type_energie_principale_chauffage_avant",
-    "position_logement_dans_immeuble_avant",
     "methode_application_dpe_apres",
     "classe_bilan_dpe_apres",
     "zone_climatique",
     "type_installation_chauffage_n1_apres",
     "type_energie_principale_chauffage_apres",
     "type_logement",
-    "position_logement_dans_immeuble_apres",
 ]
 
 INTEGER_COLUMNS = [
@@ -130,6 +127,8 @@ FLOAT_COLUMNS = [
     "economie_kwh_an",
     "reduction_kgco2e_an",
     "cout_travaux_eur",
+    "niveau_vie_median", 
+    "taux_pauvrete"
 ]
 
 ALL_EXPECTED_COLUMNS = (
