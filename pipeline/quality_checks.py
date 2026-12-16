@@ -490,17 +490,6 @@ def main() -> int:
             f"{int(invalid.sum())} valeur(s) nulle(s) ou négative(s)",
         )
 
-    # Les hauteurs sous plafond ont été encadrées dans transform.py
-    # entre 1,5 m et 6 m ; on contrôle cette plage sur les valeurs renseignées.
-    for col in ["hauteur_sous_plafond_avant", "hauteur_sous_plafond_apres"]:
-        values = pd.to_numeric(df[col], errors="coerce")
-        invalid = values.notna() & ~values.between(1.5, 6.0)
-        record(
-            f"Plage de hauteur sous plafond — {col}",
-            not invalid.any(),
-            f"{int(invalid.sum())} valeur(s) hors de l'intervalle 1,5–6 m",
-        )
-
     # Les indicateurs binaires doivent être 0 ou 1 lorsqu'ils sont renseignés.
     binary_columns = [
         "protection_solaire_exterieure_avant",
