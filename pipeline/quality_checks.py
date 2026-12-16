@@ -54,13 +54,9 @@ REQUIRED_COLUMNS = [
 ]
 
 NUMERIC_COLUMNS = [
-    "niveau_vie_median", "taux_pauvrete", "surface_habitable_logement_avant",
-    "surface_habitable_logement_apres", "surface_habitable_immeuble_avant",
-    "surface_habitable_immeuble_apres", "hauteur_sous_plafond",
-    "cout_5_usages_avant", "cout_5_usages_apres", "conso_5_usages_avant",
-    "conso_5_usages_apres", "emission_ges_5_usages_avant",
-    "emission_ges_5_usages_apres", "economie_eur_an", "economie_kwh_an",
-    "reduction_kgco2e_an", "cout_travaux_eur",
+    "niveau_vie_median", "surface_habitable_logement_avant",
+     "economie_eur_an", "economie_kwh_an",
+    "reduction_kgco2e_an", "cout_travaux_eur", "cout_5_usages_avant"
 ]
 
 # Les indicateurs INSEE peuvent être absents pour certaines communes :
@@ -295,7 +291,7 @@ def main() -> int:
     # mais jamais supprimées automatiquement : elles peuvent être réelles.
     anomaly_columns = [
         "surface_habitable_logement_avant", "cout_travaux_eur",
-        "economie_eur_an", "conso_5_usages_avant", "conso_5_usages_apres",
+        "economie_eur_an", 
         "economie_kwh_an", "reduction_kgco2e_an"
     ]
     anomalies = {}
