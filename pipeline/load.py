@@ -105,7 +105,8 @@ def publier_dimensions(conn, source):
         for nom in reversed(tables):
             conn.execute(f"DROP TABLE IF EXISTS renov_dimensions.Dim_{nom}")
         for nom, table in tables.items():
-            cible = f"renov_dimensions.Dim_{nom}"
+            prefixe = "Fact" if nom == "renovation" else "Dim"
+            cible = f"renov_dimensions.{prefixe}_{nom}"
             definitions = []
             for c in table:
                 definition = f'"{c}" {type_sql(c)}'
