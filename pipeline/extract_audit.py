@@ -307,7 +307,7 @@ def extraire(db, source, etats, destination):
     """Apparier une arrivée à son précédent immédiat et corroborer son lot."""
     from tqdm import tqdm
     # Ces jalons comptent des opérations SQL terminées ; leurs durées varient.
-    with tqdm(total=6, desc="SQL · importer les états", unit=" étapes", dynamic_ncols=True) as barre:
+    with tqdm(total=6, desc="SQL · importer les états", unit=" étapes", dynamic_ncols=True, disable=True) as barre:
         _traiter_sql(db, source, etats, destination, barre)
 
 
