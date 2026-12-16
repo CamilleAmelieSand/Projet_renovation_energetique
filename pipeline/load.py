@@ -103,7 +103,8 @@ def publier_dimensions(conn, source):
         conn.execute("CREATE SCHEMA IF NOT EXISTS renov_dimensions")
         # Supprimer d’abord la table qui référence les autres.
         for nom in reversed(tables):
-            conn.execute(f"DROP TABLE IF EXISTS renov_dimensions.Dim_{nom}")
+            prefixe = "Fact" if nom == "renovation" else "Dim"
+            conn.execute(f"DROP TABLE IF EXISTS renov_dimensions.{prefixe}_{nom}")
         for nom, table in tables.items():
             prefixe = "Fact" if nom == "renovation" else "Dim"
             cible = f"renov_dimensions.{prefixe}_{nom}"
