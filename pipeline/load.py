@@ -39,7 +39,7 @@ print(df.head())
 # ==============================================================
 # PARTIE 2 — PUBLICATION DU DATA SILVER DE GCP DANS MOTHERDUCK (DATA/GOLD)
 # ==============================================================
-# Les cinq tables de ce schéma dédié sont reconstruites dans une transaction.
+# Les cinq tables de ce schéma dédié sont construites dans une transaction.
 
 def publier_dimensions(conn, source):
     """Construire les dimensions et vérifier le grain d’une ligne par étape."""
@@ -103,20 +103,7 @@ def publier_dimensions(conn, source):
         conn.execute("CREATE SCHEMA IF NOT EXISTS renov_dimensions")
 
         # ==========================================================
-        # SUPPRESSION DES TABLES EXISTANTES
-        # ==========================================================
-        # Supprimer d'abord les anciennes tables de faits/dimensions
-        # qui peuvent référencer d'autres tables via des clés étrangères.
-        conn.execute("DROP TABLE IF EXISTS renov_dimensions.Fact_renovation")
-        conn.execute("DROP TABLE IF EXISTS renov_dimensions.Dim_renovation")
-
-        # Supprimer ensuite les dimensions restantes.
-        # L'ordre inverse limite les risques liés aux dépendances.
-        for nom in reversed(dimensions):
-            conn.execute(f"DROP TABLE IF EXISTS renov_dimensions.Dim_{nom}")
-
-        # ==========================================================
-        # RECREATION ET CHARGEMENT
+        # CREATION ET CHARGEMENT
         # ==========================================================
         for nom, table in tables.items():
             prefixe = "Fact" if nom == "renovation" else "Dim"
