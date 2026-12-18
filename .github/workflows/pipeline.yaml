@@ -40,6 +40,11 @@ jobs:
           mkdir -p data/bronze
           mkdir -p data/quality
 
+      - name: Vérifier la variable tarif GCP
+        run: |
+          echo "Tarif configuré : $GCP_STORAGE_PRICE_USD_GIB_MONTH"
+          python -c "import os; print('Valeur Python :', repr(os.getenv('GCP_STORAGE_PRICE_USD_GIB_MONTH')))"
+
       - name: 1 - Extraction ADEME
         run: python pipeline/monitoring.py extract_audit.py
 
