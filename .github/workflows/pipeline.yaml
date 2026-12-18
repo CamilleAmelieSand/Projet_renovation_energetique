@@ -9,6 +9,7 @@ jobs:
 
     env:
       motherduck_token: ${{ secrets.MOTHERDUCK_TOKEN }}
+      GCP_STORAGE_PRICE_USD_GIB_MONTH: ${{ vars.GCP_STORAGE_PRICE_USD_GIB_MONTH }}
 
     steps:
       - name: Récupérer le dépôt
