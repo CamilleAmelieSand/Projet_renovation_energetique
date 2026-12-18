@@ -103,6 +103,15 @@ def publier_dimensions(conn, source):
         conn.execute("CREATE SCHEMA IF NOT EXISTS renov_dimensions")
 
         # ==========================================================
+        # SUPPRESSION DES TABLES EXISTANTES
+        # ==========================================================
+        conn.execute("DROP TABLE IF EXISTS renov_dimensions.Fact_renovation")
+        conn.execute("DROP TABLE IF EXISTS renov_dimensions.Dim_deperdition")
+        conn.execute("DROP TABLE IF EXISTS renov_dimensions.Dim_travaux")
+        conn.execute("DROP TABLE IF EXISTS renov_dimensions.Dim_logement")
+        conn.execute("DROP TABLE IF EXISTS renov_dimensions.Dim_commune")
+
+        # ==========================================================
         # CREATION ET CHARGEMENT
         # ==========================================================
         for nom, table in tables.items():
