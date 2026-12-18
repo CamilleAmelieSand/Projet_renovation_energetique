@@ -142,7 +142,7 @@ def monitorer(script):
         rapport["gcp_storage_estimate"] = estimate_gcp_storage_cost()
 
     # Enregistrement du rapport au format JSONL
-    with REPORT_PATH.open("w", encoding="utf-8") as f:
+    with REPORT_PATH.open("a", encoding="utf-8") as f:
         f.write(json.dumps(rapport) + "\n")
 
     print("[MONITORING]", rapport)
